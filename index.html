@@ -97,7 +97,7 @@ const fill=(id,els,vazio)=>$(id).replaceChildren(...(els.length?els:[h('small',{
 const box=(t,v,lines,btns=[])=>h('details',{},h('summary',{},h('span',{textContent:t}),h('b',{textContent:v})),h('div',{},...lines.filter(Boolean).map(x=>h('small',{textContent:x})),...btns));
 let todos={},nome='';
 async function put(id,p){p={...p};delete p.perfil;if(col)col.doc(id).set(p).catch(falha);todos[id]=items[id]=p;if(!col)localStorage.setItem('compras',JSON.stringify(todos))}
-const falha=()=>$('status').textContent='Não foi possível salvar. Tente de novo.';
+const falha=e=>alert('Não foi possível salvar'+(e&&e.code?' ('+e.code+')':'')+'.');
 const icone=c=>({'Alimentação':'🍽️','Mercado':'🛒','Transporte':'🚌','Combustível':'⛽','Moradia':'🏠','Lazer':'🎉','Compras':'🛍️','Assinaturas':'🔁','Contas domésticas':'💡','Salário':'💰','Pagamentos recebidos':'💵'})[c]||'🏷️';
 function entry(x){const{id,p,o}=x,r=p.tipo=='r',ok=pg(x),feito=r?'recebido':'pago';
 const b=(t,fn)=>h('button',{type:'button',textContent:t,onclick:fn});
@@ -162,10 +162,10 @@ $('t0').onclick=()=>tab(0);$('t1').onclick=()=>tab(1);$('t2').onclick=()=>{card=
 $('add').onclick=()=>{$('nav').classList.remove('open');open()};$('mais').onclick=()=>$('nav').classList.toggle('open');$('cancel').onclick=()=>$('dlg').close();
 tab(0);
 const filtrar=()=>{items={};for(const[k,v]of Object.entries(todos))items[k]=norm(v);render()};
-const load=o=>{todos=Object.fromEntries(o);$('save').disabled=false;filtrar()},erro=()=>$('status').textContent='Não consegui carregar seus dados. Abra a página novamente.';
+const load=o=>{todos=Object.fromEntries(o);$('save').disabled=false;filtrar()},erro=e=>$('status').textContent='Não consegui carregar seus dados'+(e&&e.code?' ('+e.code+')':'')+'.';
 firebase.initializeApp({apiKey:"AIzaSyBkz_m2u0EMvIroJUK2eL1NGfQ7xoR8PoA",authDomain:"meus-cartoes-762d5.firebaseapp.com",projectId:"meus-cartoes-762d5",storageBucket:"meus-cartoes-762d5.firebasestorage.app",messagingSenderId:"509212865297",appId:"1:509212865297:web:4c82cc5c16d46652c352b0"});
 let parar=null;
-firebase.auth().onAuthStateChanged(u=>{if(parar)parar();parar=null;col=null;todos={};items={};$('save').disabled=true;$('perfis').hidden=!!u;if(u){const n=u.email.split('@')[0].split(/[._\d-]/)[0];nome=n.charAt(0).toUpperCase()+n.slice(1)}if(!u){render();return}$('status').textContent='Carregando…';col=firebase.firestore().collection('users/'+u.uid+'/lancamentos');parar=col.onSnapshot(s=>{$('status').textContent='';load(s.docs.map(x=>[x.id,x.data()]))},erro)});
+firebase.auth().onAuthStateChanged(u=>{if(parar)parar();parar=null;col=null;todos={};items={};$('save').disabled=true;$('perfis').hidden=!!u;if(u){const n=u.email.split('@')[0].split(/[._\d-]/)[0];nome=n.charAt(0).toUpperCase()+n.slice(1)}if(!u){render();return}$('status').textContent='Carregando…';col=firebase.firestore().collection('users/'+u.uid+'/lancamentos');parar=col.onSnapshot({includeMetadataChanges:true},s=>{const m=s.metadata;$('status').textContent=m.hasPendingWrites?'⚠️ Há dados ainda NÃO salvos no servidor. Não feche o app.':m.fromCache?'⚠️ Sem conexão com o banco de dados.':'✅ Tudo salvo.';load(s.docs.map(x=>[x.id,x.data()]))},erro)});
 $('lf').onsubmit=async e=>{e.preventDefault();$('lerro').textContent='';try{await firebase.auth().signInWithEmailAndPassword($('email').value.trim(),$('senha').value);$('senha').value=''}catch(x){$('lerro').textContent='Não foi possível entrar. Confira e-mail, senha e conexão.'}};
 $('sair').onclick=()=>firebase.auth().signOut();
 $('bk').onclick=()=>{$('bkt').value=JSON.stringify(Object.entries(items));$('bkm').textContent='';$('bkd').showModal();$('bkt').select()};
