@@ -88,7 +88,7 @@ const sum=a=>a.reduce((s,x)=>s+x.o.v,0),pg=x=>!!x.p.pagos[ym(x.o.m)];
 const fill=(id,els,vazio)=>$(id).replaceChildren(...(els.length?els:[h('small',{textContent:vazio})]));
 const box=(t,v,lines,btns=[])=>h('details',{},h('summary',{},h('span',{textContent:t}),h('b',{textContent:v})),h('div',{},...lines.filter(Boolean).map(x=>h('small',{textContent:x})),...btns));
 let todos={};
-async function put(id,p){p={...p};delete p.perfil;if(col)await col.doc(id).set(p);todos[id]=items[id]=p;if(!col)localStorage.setItem('compras',JSON.stringify(todos))}
+async function put(id,p){p={...p};delete p.perfil;if(col)col.doc(id).set(p).catch(falha);todos[id]=items[id]=p;if(!col)localStorage.setItem('compras',JSON.stringify(todos))}
 const falha=()=>$('status').textContent='Não foi possível salvar. Tente de novo.';
 const icone=c=>({'Alimentação':'🍽️','Mercado':'🛒','Transporte':'🚌','Combustível':'⛽','Moradia':'🏠','Lazer':'🎉','Compras':'🛍️','Assinaturas':'🔁','Contas domésticas':'💡','Salário':'💰','Pagamentos recebidos':'💵'})[c]||'🏷️';
 function entry(x){const{id,p,o}=x,r=p.tipo=='r',ok=pg(x),feito=r?'recebido':'pago';
