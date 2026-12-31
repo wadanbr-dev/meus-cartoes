@@ -84,12 +84,15 @@ const aberta=n=>{const c=doCartao(n);return c?fatura(new Date(Date.now()-d.getTi
 function auto(){const c=doCartao($('cartao').value);if(c&&$('tipo').value=='d'&&$('forma').value=='Crédito'&&$('data').value){$('ini').value=ym(fatura($('data').value,c[1]));$('dia').value=c[1].venc}form()}
 const logo=n=>{const k=doCartao(n);return k&&k[1].logo?[h('img',{src:k[1].logo,alt:'',style:'width:28px;height:28px;object-fit:contain;background:#fff;border-radius:6px;vertical-align:middle;margin-right:8px'})]:[]};
 const reduz=f=>new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(f);i.onload=()=>{const c=document.createElement('canvas'),e=Math.min(1,96/Math.max(i.width,i.height));c.width=Math.max(1,Math.round(i.width*e));c.height=Math.max(1,Math.round(i.height*e));c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/png'))};i.onerror=no;i.src=u});
+function excluiCartao(n,k){const usos=lanc().filter(([,p])=>p.cartao==n),b=h('button',{type:'button',textContent:'Excluir cartão'});
+b.onclick=async()=>{if(b.textContent=='Excluir cartão'){b.textContent=usos.length?`Confirmar (${usos.length} lançamentos ficam sem cartão)`:'Confirmar exclusão';return}
+try{for(const[id,p]of usos)await put(id,{...p,cartao:''});if(k){if(col)col.doc(k[0]).delete().catch(falha);delete items[k[0]];delete todos[k[0]]}if(card==n)card=null;render()}catch(e){falha(e)}};return b}
 function renderCartoes(){const B=now+1;fill('clist',listaNomes().map(n=>{const k=doCartao(n),c=k&&k[1],L=lanc().filter(([,p])=>p.tipo=='d'&&p.forma=='Crédito'&&p.cartao==n);
 let usado=0;L.forEach(([,p])=>{const i=idx(p.ini),fim=p.rec?B:i+p.n-1;for(let m=i;m<=fim;m++){const o=occ(p,m);if(o&&!p.pagos[ym(m)])usado+=o.v}});
 const A=aberta(n),tot=m=>sum(month(m).filter(x=>x.p.tipo=='d'&&x.p.forma=='Crédito'&&x.p.cartao==n));
 const bt=(t,fn)=>h('button',{type:'button',textContent:t,onclick:fn});
 const hist=L.sort((a,b)=>(b[1].data||b[1].ini).localeCompare(a[1].data||a[1].ini)).map(([,p])=>{const f=p.rec?0:Math.max(0,Math.min(p.n,idx(p.ini)+p.n-A));return h('small',{textContent:`${p.data?br(p.data):mes(idx(p.ini))}: ${p.desc}, ${p.cat}, ${brl(p.c)}${p.n>1?` em ${p.n}x, faltam ${f}`:''}`})});
-const el=box(n,c?'Disponível '+brl(c.limite-usado):'Sem cadastro',c?[c.inst,`Limite ${brl(c.limite)}, usado ${brl(usado)}`,`Fecha dia ${c.fech}, vence dia ${c.venc}`,`Fatura atual (${mes(A)}): ${brl(tot(A))}`,`Próximas: ${[1,2,3].map(i=>mes(A+i)+' '+brl(tot(A+i))).join('; ')}`]:['Complete o cadastro para ver limite e datas.'],[bt('Ver faturas',()=>{card=n;cur=A;tab(2)}),bt('Registrar compra',()=>{card=n;open();card=null}),bt(c?'Editar cartão':'Completar cadastro',()=>abreCartao(n)),h('h2',{textContent:'Histórico de compras'}),...hist]);el.querySelector('summary span').prepend(...logo(n));if(c&&c.limite){const pc=Math.min(100,Math.max(0,Math.round(usado/c.limite*100))),bar=h('div',{className:'bar'});bar.style.width=pc+'%';el.querySelector('div').prepend(h('small',{textContent:pc+'% do limite utilizado'}),bar)}return el}),'Nenhum cartão cadastrado.')}
+const el=box(n,c?'Disponível '+brl(c.limite-usado):'Sem cadastro',c?[c.inst,`Limite ${brl(c.limite)}, usado ${brl(usado)}`,`Fecha dia ${c.fech}, vence dia ${c.venc}`,`Fatura atual (${mes(A)}): ${brl(tot(A))}`,`Próximas: ${[1,2,3].map(i=>mes(A+i)+' '+brl(tot(A+i))).join('; ')}`]:['Complete o cadastro para ver limite e datas.'],[bt('Ver faturas',()=>{card=n;cur=A;tab(2)}),bt('Registrar compra',()=>{card=n;open();card=null}),bt(c?'Editar cartão':'Completar cadastro',()=>abreCartao(n)),excluiCartao(n,k),h('h2',{textContent:'Histórico de compras'}),...hist]);el.querySelector('summary span').prepend(...logo(n));if(c&&c.limite){const pc=Math.min(100,Math.max(0,Math.round(usado/c.limite*100))),bar=h('div',{className:'bar'});bar.style.width=pc+'%';el.querySelector('div').prepend(h('small',{textContent:pc+'% do limite utilizado'}),bar)}return el}),'Nenhum cartão cadastrado.')}
 let cid=null;function abreCartao(n){const k=n&&doCartao(n),c=k?k[1]:{};cid=k?k[0]:null;$('cf').reset();$('cerro').textContent='';$('cnome').value=n||'';$('cnome').readOnly=!!n;$('cinst').value=c.inst||'';$('clim').value=k?c.limite/100:'';$('cfech').value=c.fech||'';$('cvenc').value=c.venc||'';$('cdlg').showModal()}
 const month=m=>lanc().map(([id,p])=>({id,p,o:occ(p,m)})).filter(x=>x.o);
 const sum=a=>a.reduce((s,x)=>s+x.o.v,0),pg=x=>!!x.p.pagos[ym(x.o.m)];
@@ -135,8 +138,13 @@ fill('flist',ord(F).map(entry),'Nenhuma compra no crédito neste mês.');
 const aP=F.filter(x=>!pg(x)),pb=$('pagar');pb.hidden=!card||!F.length;pb.textContent=aP.length?'Registrar pagamento de '+brl(sum(aP)):'Fatura paga. Desfazer';
 pb.onclick=async()=>{const marca=aP.length>0;pb.disabled=true;try{for(const x of marca?aP:F){const pagos={...items[x.id].pagos};marca?pagos[ym(cur)]=true:delete pagos[ym(cur)];await put(x.id,{...items[x.id],pagos})}render()}catch(e){falha()}pb.disabled=false}}
 function tab(i){aba=i;[0,1,2,3].forEach(j=>{$('s'+j).hidden=i!=j;$('t'+j).className=i==j?'on':''});$('nav').classList.remove('open');render()}
-function form(){const r=$('tipo').value=='r',n=+$('n').value||1,rec=!!$('rec').value,c=Math.round($('valor').value*100);
-$('n').disabled=rec;$('ate').disabled=!rec;$('modo').hidden=rec||n<2;$('mt').className=cada?'':'on';$('mp').className=cada?'on':'';
+const rot=i=>$(i).closest('label'),hoje=()=>new Date(Date.now()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),agenda=()=>['Crédito','Boleto'].includes($('forma').value);
+rot('valor').after(rot('forma'),rot('cartao'),rot('n'),$('modo'));
+function campos(){const receita=$('tipo').value=='r';$('forma').options[0].hidden=$('forma').options[0].disabled=receita;if(receita&&$('forma').value=='Crédito')$('forma').value='Pix';
+const v=agenda();rot('cartao').hidden=$('forma').value!='Crédito';rot('n').hidden=!v&&!(+$('n').value>1);for(const i of['ini','dia','pago'])rot(i).hidden=!v;
+$('ini').required=v;$('data').required=!v;if(!v&&$('data').value)$('ini').value=$('data').value.slice(0,7)}
+function form(){campos();const r=$('tipo').value=='r',n=+$('n').value||1,rec=!!$('rec').value,c=Math.round($('valor').value*100);
+$('n').disabled=rec;$('ate').disabled=!rec;$('modo').hidden=rec||n<2||rot('n').hidden;$('mt').className=cada?'':'on';$('mp').className=cada?'on':'';
 $('previa').textContent=c?`Total ${brl(cada?c*n:c)} em ${n}x de ${cada?'':'cerca de '}${brl(cada?c:Math.round(c/n))}`:'';
 $('pago').options[1].text=r?'Recebido':'Pago';$('cartao').required=!r&&$('forma').value=='Crédito';
 $('lg').replaceChildren(...[...new Set((r?CR:CD).concat(lanc().map(x=>x[1]).filter(p=>(p.tipo=='r')==r).map(p=>p.cat)))].map(c=>new Option(c)))}
@@ -151,8 +159,9 @@ $('cf').onsubmit=async e=>{e.preventDefault();const p={tipo:'c',desc:$('cnome').
 if(!cid&&doCartao(p.desc)){$('cerro').textContent='Já existe um cartão com esse nome.';return}$('csave').disabled=true;try{const f=$('clogo').files[0];p.logo=f?await reduz(f):(cid&&items[cid].logo)||'';await put(cid||'k'+Date.now(),p);$('cdlg').close();render()}catch(x){$('cerro').textContent='Não foi possível salvar. Tente de novo.'}$('csave').disabled=false};$('mt').onclick=()=>{cada=false;form()};$('mp').onclick=()=>{cada=true;form()};
 $('f').onsubmit=async e=>{e.preventDefault();const p={};for(const k of['tipo','desc','cat','forma','cartao','data','hora','ini','dia','ate','tags','obs'])p[k]=$(k).value.trim();
 p.rec=!!$('rec').value;p.n=p.rec?1:+$('n').value;p.c=Math.round($('valor').value*100)*(cada&&p.n>1?p.n:1);if(!p.rec)p.ate='';
+const v=agenda();if(p.forma!='Crédito')p.cartao='';if(!v){p.dia='';p.ini=p.data.slice(0,7)}
 if(!/^\d{4}-\d{2}$/.test(p.ini)){$('erro').textContent='Informe o mês no formato 2027-01.';return}
-const st=edit&&occ(p,em)?ym(em):p.ini;p.pagos={...pagos};$('pago').value?p.pagos[st]=true:delete p.pagos[st];
+p.pagos={...pagos};if(v){const st=edit&&occ(p,em)?ym(em):p.ini;$('pago').value?p.pagos[st]=true:delete p.pagos[st]}else if(!edit){if(p.data<=hoje())p.pagos[p.ini]=true}else if(!p.rec&&p.n==1)p.pagos=Object.keys(pagos).length?{[p.ini]:true}:{};
 $('save').disabled=true;try{await put(edit||'l'+Date.now(),p);$('dlg').close();render()}catch(x){$('erro').textContent='Não foi possível salvar. Tente de novo.'}$('save').disabled=false};
 for(let m=0;m<12;m++)$('sm').append(new Option(new Date(2000,m,1).toLocaleDateString('pt-BR',{month:'long'}),m));
 $('sm').onchange=$('sa').onchange=()=>{cur=+$('sa').value*12+ +$('sm').value;render()};
