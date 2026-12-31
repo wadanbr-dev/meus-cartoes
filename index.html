@@ -126,7 +126,9 @@ const ms=[5,4,3,2,1,0].map(i=>cur-i),serie=t=>ms.map(m=>sum(month(m).filter(x=>x
 const linha=(v,c)=>`<polyline fill="none" stroke="${c}" stroke-width="3" vector-effect="non-scaling-stroke" points="${v.map((y,i)=>(i*60+5)+','+(105-y/mx*100)).join(' ')}"/>`;
 $('graf').innerHTML=`<svg viewBox="0 0 310 110" preserveAspectRatio="none" style="width:100%;height:140px" role="img" aria-label="Receitas e despesas dos últimos seis meses">${linha(sr,'#34d399')}${linha(sd,'#fb5a6f')}</svg><div class="line">${ms.map(m=>'<small>'+mes(m).slice(0,3)+'</small>').join('')}</div><small><span style="color:#34d399">●</span> Receitas <span style="color:#fb5a6f">●</span> Despesas</small>`;
 const linhas=(id,a,v)=>fill(id,a.slice(0,4).map(x=>h('div',{className:'line'},h('span',{textContent:icone(x.p.cat)+' '+x.p.desc}),h('b',{textContent:brl(x.o.v),style:'color:'+(x.p.tipo=='r'?'#34d399':'#fb5a6f')}))),v);
-linhas('venc',D.filter(x=>!pg(x)).sort((a,b)=>(+a.p.dia||32)-(+b.p.dia||32)),'Nada pendente neste mês.');
+const fat={};C.filter(x=>!pg(x)).forEach(x=>{const n=x.p.cartao||'Sem cartão';fat[n]=(fat[n]||0)+x.o.v});
+const dv=n=>+(doCartao(n)?.[1].venc)||32;
+fill('venc',Object.entries(fat).sort((a,b)=>dv(a[0])-dv(b[0])).map(([n,v])=>h('div',{className:'line',style:'cursor:pointer',onclick:()=>{card=n=='Sem cartão'?null:n;tab(2)}},h('span',{},...logo(n),n+(dv(n)<32?' · vence dia '+dv(n):'')),h('b',{textContent:brl(v),style:'color:#fb5a6f'}))),'Nenhuma fatura pendente neste mês.');
 linhas('ult',[...M].sort((a,b)=>((b.p.data||'')+(b.p.hora||'')).localeCompare((a.p.data||'')+(a.p.hora||''))),'Sem movimentações neste mês.');
 $('ola').textContent='Olá, '+nome+'! 👋';
 const nomes=listaNomes();
@@ -154,7 +156,7 @@ const v=agenda();rot('cartao').hidden=$('forma').value!='Crédito';rot('n').hidd
 $('ini').required=v;$('data').required=!v;if(!v&&$('data').value)$('ini').value=$('data').value.slice(0,7)}
 function form(){campos();const r=$('tipo').value=='r',n=+$('n').value||1,rec=!!$('rec').value,c=Math.round($('valor').value*100);
 $('n').disabled=rec;$('ate').disabled=!rec;$('modo').hidden=rec||n<2||rot('n').hidden;$('mt').className=cada?'':'on';$('mp').className=cada?'on':'';
-$('previa').textContent=c?`Total ${brl(cada?c*n:c)} em ${n}x de ${cada?'':'cerca de '}${brl(cada?c:Math.round(c/n))}`:'';
+$('previa').textContent=c?`Total ${brl(cada?c*n:c)} em ${n}x de ${cada||c%n==0?'':'cerca de '}${brl(cada?c:Math.round(c/n))}`:'';
 if(n>1&&/^\d{4}-\d{2}$/.test($('ini').value))$('previa').append(h('span',{style:'display:block',textContent:'A última parcela é em '+mes(idx($('ini').value)+n-1)+'.'}));
 $('pago').options[1].text=r?'Recebido':'Pago';$('cartao').required=!r&&$('forma').value=='Crédito';
 $('lg').replaceChildren(...[...new Set((r?CR:CD).concat(lanc().map(x=>x[1]).filter(p=>(p.tipo=='r')==r).map(p=>p.cat)))].map(c=>new Option(c)))}
