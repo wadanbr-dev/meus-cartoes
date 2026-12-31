@@ -155,6 +155,7 @@ $('ini').required=v;$('data').required=!v;if(!v&&$('data').value)$('ini').value=
 function form(){campos();const r=$('tipo').value=='r',n=+$('n').value||1,rec=!!$('rec').value,c=Math.round($('valor').value*100);
 $('n').disabled=rec;$('ate').disabled=!rec;$('modo').hidden=rec||n<2||rot('n').hidden;$('mt').className=cada?'':'on';$('mp').className=cada?'on':'';
 $('previa').textContent=c?`Total ${brl(cada?c*n:c)} em ${n}x de ${cada?'':'cerca de '}${brl(cada?c:Math.round(c/n))}`:'';
+if(n>1&&/^\d{4}-\d{2}$/.test($('ini').value))$('previa').append(h('span',{style:'display:block',textContent:'A última parcela é em '+mes(idx($('ini').value)+n-1)+'.'}));
 $('pago').options[1].text=r?'Recebido':'Pago';$('cartao').required=!r&&$('forma').value=='Crédito';
 $('lg').replaceChildren(...[...new Set((r?CR:CD).concat(lanc().map(x=>x[1]).filter(p=>(p.tipo=='r')==r).map(p=>p.cat)))].map(c=>new Option(c)))}
 function open(id,m=cur,dup){edit=dup?null:id||null;em=m;cada=false;$('f').reset();$('erro').textContent='';$('dt').textContent=dup?'Duplicar lançamento':id?'Editar lançamento':'Novo lançamento';
